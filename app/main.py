@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from app.backends.ollama_backend import OllamaBackend
 from app.ingestion import ingest_file, get_chunks
+from app.config import settings
 from app import retriever, prompt_builder, vector_store, metrics, router, backend_registry, dispatcher
 
 logging.basicConfig(level=logging.INFO)
@@ -63,7 +64,7 @@ def chat(request: ChatRequest) -> ChatResponse:
 
     # 1. retrieve context -> get the route → build a grounded prompt → 
     # ask the model → return answer + sources
-    chunks = retriever.retrieve(request.query, top_k= 3)
+    chunks = retriever.retrieve(request.query, top_k= settings.top_k)
 
     # 2. Getting the query route and reason for the route
     context_size = 0

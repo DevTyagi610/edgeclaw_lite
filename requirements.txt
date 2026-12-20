@@ -5,3 +5,5 @@ sentence-transformers
 chromadb
 pyyaml
 requests
+langchain-text-splitters
+pydantic-settings

@@ -4,9 +4,9 @@ import uuid
 import hashlib
 import logging
 from typing import List, Dict
-from app.chunking import chunk_text
+from app.chunking import chunk_text, recursive_char_text_splitting
 from app import embeddings, vector_store
-
+from app.config import settings
 
 logger = logging.getLogger("edgeclaw")
 
@@ -15,7 +15,6 @@ ALLOWED_EXTENSIONS = {".txt", ".md"}
 
 # Where to save chunks on disk so you can open and inspect them.
 CHUNKS_DIR = os.path.join("data", "chunks")
-
 
 # A simple in-memory store: every chunk we've ingested this session.
 # Each item looks like: {"doc_id", "source", "chunk_id", "text"}
@@ -41,7 +40,14 @@ def ingest_file(path: str) -> Dict:
     if not os.path.exists(path):
         raise FileNotFoundError(f"File not found: {path}")
     text = load_document(path)
-    pieces = chunk_text(text)
+
+    if settings.chunking_strategy == "recursive" :
+        pieces = recursive_char_text_splitting(text, settings.chunk_size,
+                                                settings.chunk_overlap)
+    elif settings.chunking_strategy == "fixed" : 
+        pieces = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
+    else :
+        raise ValueError(f"unknown CHUNKING STRATEGY: {settings.chunking_strategy}")
 
 # using hashlib to create doc_id with absolute path of file
     abs_path = os.path.abspath(path)
@@ -60,6 +66,7 @@ def ingest_file(path: str) -> Dict:
             "source": source,
             "chunk_id": i,
             "text": piece,
+            "chunking_strat" : settings.chunking_strategy
         })
 
     # Remove records in _INGESTED which have same doc_id as current file
